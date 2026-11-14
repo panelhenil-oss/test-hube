@@ -1,7 +1,7 @@
 --[[
     Wyvern Hub | made with Wyvern Studio
     Made with Wyvern Studio
-    Functions: 0  |  Tabs: 1
+    Functions: 26  |  Tabs: 4
     Open / close: RightShift
 ]]
 
@@ -1328,7 +1328,7 @@ local Store = {}
 local Config = {
 	Animation = "Pop",
 	Blur = false,
-	Brand = true,
+	Brand = false,
 	ButtonShape = "Square",
 	ClickSound = "None",
 	Corner = 10,
@@ -1336,27 +1336,31 @@ local Config = {
 	Fx = {
 		Amount = 50,
 		Animated = true,
-		Color1 = "",
-		Color2 = "",
+		Color1 = "#ffa6c9",
+		Color2 = "#ff5e9c",
 		Particles = true,
 		Speed = 100,
 	},
-	Glow = true,
+	Glow = false,
 	Gradient = true,
 	Icon = "",
 	IconData = {
+		atom = { 16898612629, 404, 918 },
 		bell = { 16898612819, 820, 257 },
-		home = { 16898613509, 820, 147 },
+		eye = { 16898613353, 771, 563 },
 		minus = { 16898613613, 771, 196 },
 		["move-diagonal-2"] = { 16898613613, 967, 49 },
+		["person-standing"] = { 16898613699, 563, 771 },
 		search = { 16898613699, 918, 857 },
 		settings = { 16898613777, 771, 257 },
+		sparkles = { 16898613777, 918, 49 },
+		wrench = { 16898613869, 820, 906 },
 		x = { 16898613869, 869, 906 },
 	},
-	IconGlow = true,
+	IconGlow = false,
 	IconLetter = "W",
-	IconMode = "Letter",
-	IconName = "crown",
+	IconMode = "Icon",
+	IconName = "atom",
 	Intro = true,
 	IntroText = "",
 	Language = "en",
@@ -1370,26 +1374,29 @@ local Config = {
 	SettingsTab = true,
 	SettingsTabName = "",
 	Size = {
-		X = 580,
-		Y = 400,
+		X = 530,
+		Y = 370,
 	},
 	SoundId = "",
 	SoundVolume = 50,
-	Special = "",
+	Special = "Sakura",
 	Subtitle = "made with Wyvern Studio",
 	TabIcons = {
-		Main = "home",
+		Fun = "sparkles",
+		Movement = "person-standing",
+		Utility = "wrench",
+		Visual = "eye",
 	},
 	TabStyle = "Sidebar",
 	Theme = {
-		Accent = "#ff3b2f",
-		Accent2 = "#ff9500",
-		Background = "#0b0909",
-		Stroke = "#33231f",
-		SubText = "#a8958f",
-		Surface = "#161112",
-		Surface2 = "#221819",
-		Text = "#fff5f0",
+		Accent = "#ff7eb3",
+		Accent2 = "#e0558f",
+		Background = "#160b11",
+		Stroke = "#3e2232",
+		SubText = "#c79bb0",
+		Surface = "#22121b",
+		Surface2 = "#2e1825",
+		Text = "#fff0f6",
 	},
 	Title = "Wyvern Hub",
 	ToggleKey = "RightShift",
@@ -1405,5 +1412,419 @@ UIS = Hub:Track(UIS)
 local Flags = Hub.Flags
 local Elements = {}
 
-Hub:Build(Elements, { "Main" })
+-- [1] WalkSpeed (Slider)
+table.insert(Elements, {
+	Type = "Slider", Name = "WalkSpeed", Tab = "Movement",
+	Desc = "Run faster",
+	Min = 16, Max = 250, Default = 16, Decimals = 0,
+	Callback = function(value)
+		local hum = getHum()
+		if hum then
+		    hum.WalkSpeed = value
+		end
+	end,
+})
+
+-- [2] Jump Power (Slider)
+table.insert(Elements, {
+	Type = "Slider", Name = "Jump Power", Tab = "Movement",
+	Desc = "Jump higher",
+	Min = 50, Max = 400, Default = 50, Decimals = 0,
+	Callback = function(value)
+		local hum = getHum()
+		if hum then
+		    hum.UseJumpPower = true
+		    hum.JumpPower = value
+		end
+	end,
+})
+
+-- [3] Keep Speed & Jump (Toggle)
+table.insert(Elements, {
+	Type = "Toggle", Name = "Keep Speed & Jump", Tab = "Movement",
+	Desc = "Re-applies speed and jump if the game resets them",
+	Default = false, Interval = 0.25,
+	Loop = function()
+		local hum = getHum()
+		if hum then
+		    if Flags["WalkSpeed"] then
+		        hum.WalkSpeed = Flags["WalkSpeed"]
+		    end
+		    if Flags["Jump Power"] then
+		        hum.UseJumpPower = true
+		        hum.JumpPower = Flags["Jump Power"]
+		    end
+		end
+	end,
+})
+
+-- [4] Infinite Jump (Toggle)
+table.insert(Elements, {
+	Type = "Toggle", Name = "Infinite Jump", Tab = "Movement",
+	Desc = "Jump again in the air",
+	Default = false, Interval = 0.1,
+	On = function()
+		Store.infJump = UIS.JumpRequest:Connect(function()
+		    local hum = getHum()
+		    if hum then
+		        hum:ChangeState(Enum.HumanoidStateType.Jumping)
+		    end
+		end)
+	end,
+	Off = function()
+		if Store.infJump then
+		    Store.infJump:Disconnect()
+		    Store.infJump = nil
+		end
+	end,
+})
+
+-- [5] Fly (Toggle)
+table.insert(Elements, {
+	Type = "Toggle", Name = "Fly", Tab = "Movement",
+	Desc = "Space = up, Ctrl = down",
+	Default = false, Interval = 0.1,
+	On = function()
+		Store.fly = RunService.RenderStepped:Connect(function()
+		    local root, hum = getRoot(), getHum()
+		    if not root or not hum then return end
+		    local speed = Flags["Fly Speed"] or 60
+		    local up = 0
+		    if UIS:IsKeyDown(Enum.KeyCode.Space) then up = 1 end
+		    if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then up = -1 end
+		    root.AssemblyLinearVelocity = hum.MoveDirection * speed + Vector3.new(0, up * speed, 0)
+		end)
+	end,
+	Off = function()
+		if Store.fly then
+		    Store.fly:Disconnect()
+		    Store.fly = nil
+		end
+		local root = getRoot()
+		if root then
+		    root.AssemblyLinearVelocity = Vector3.zero
+		end
+	end,
+})
+
+-- [6] Fly Speed (Slider)
+table.insert(Elements, {
+	Type = "Slider", Name = "Fly Speed", Tab = "Movement",
+	Desc = "Speed for Fly",
+	Min = 20, Max = 300, Default = 60, Decimals = 0,
+})
+
+-- [7] Noclip (Toggle)
+table.insert(Elements, {
+	Type = "Toggle", Name = "Noclip", Tab = "Movement",
+	Desc = "Walk through walls",
+	Default = false, Interval = 0.1,
+	On = function()
+		Store.noclip = RunService.Stepped:Connect(function()
+		    local char = LocalPlayer.Character
+		    if not char then return end
+		    for _, part in ipairs(char:GetDescendants()) do
+		        if part:IsA("BasePart") then
+		            part.CanCollide = false
+		        end
+		    end
+		end)
+	end,
+	Off = function()
+		if Store.noclip then
+		    Store.noclip:Disconnect()
+		    Store.noclip = nil
+		end
+		local char = LocalPlayer.Character
+		if char then
+		    for _, n in ipairs({ "Head", "Torso", "UpperTorso", "LowerTorso" }) do
+		        local p = char:FindFirstChild(n)
+		        if p then p.CanCollide = true end
+		    end
+		end
+	end,
+})
+
+-- [8] Sprint (Shift) (Toggle)
+table.insert(Elements, {
+	Type = "Toggle", Name = "Sprint (Shift)", Tab = "Movement",
+	Desc = "Hold Shift to run fast",
+	Default = false, Interval = 0.05,
+	Off = function()
+		local hum = getHum()
+		if hum then
+		    hum.WalkSpeed = Flags["WalkSpeed"] or 16
+		end
+	end,
+	Loop = function()
+		local hum = getHum()
+		if hum then
+		    if UIS:IsKeyDown(Enum.KeyCode.LeftShift) then
+		        hum.WalkSpeed = 50
+		    else
+		        hum.WalkSpeed = Flags["WalkSpeed"] or 16
+		    end
+		end
+	end,
+})
+
+-- [9] Gravity (Slider)
+table.insert(Elements, {
+	Type = "Slider", Name = "Gravity", Tab = "Movement",
+	Desc = "Low = moon jumps",
+	Min = 0, Max = 400, Default = 196, Decimals = 0,
+	Callback = function(value)
+		workspace.Gravity = value
+	end,
+})
+
+-- [10] Fullbright (Toggle)
+table.insert(Elements, {
+	Type = "Toggle", Name = "Fullbright", Tab = "Visual",
+	Desc = "See everything clearly",
+	Default = false, Interval = 0.1,
+	On = function()
+		local L = game:GetService("Lighting")
+		Store.light = { L.Brightness, L.ClockTime, L.GlobalShadows, L.Ambient }
+		L.Brightness = 2
+		L.ClockTime = 14
+		L.GlobalShadows = false
+		L.Ambient = Color3.fromRGB(180, 180, 180)
+	end,
+	Off = function()
+		local L = game:GetService("Lighting")
+		local o = Store.light
+		if o then
+		    L.Brightness, L.ClockTime, L.GlobalShadows, L.Ambient = o[1], o[2], o[3], o[4]
+		end
+	end,
+})
+
+-- [11] No Fog (Toggle)
+table.insert(Elements, {
+	Type = "Toggle", Name = "No Fog", Tab = "Visual",
+	Desc = "Removes fog and haze",
+	Default = false, Interval = 0.1,
+	On = function()
+		local L = game:GetService("Lighting")
+		Store.fog = { End = L.FogEnd, Atmos = {} }
+		L.FogEnd = 1e6
+		for _, a in ipairs(L:GetChildren()) do
+		    if a:IsA("Atmosphere") then
+		        Store.fog.Atmos[a] = a.Density
+		        a.Density = 0
+		    end
+		end
+	end,
+	Off = function()
+		local L = game:GetService("Lighting")
+		local f = Store.fog
+		if f then
+		    L.FogEnd = f.End
+		    for a, d in pairs(f.Atmos) do
+		        if a.Parent then a.Density = d end
+		    end
+		end
+	end,
+})
+
+-- [12] Field of View (Slider)
+table.insert(Elements, {
+	Type = "Slider", Name = "Field of View", Tab = "Visual",
+	Desc = "Camera zoom angle",
+	Min = 30, Max = 120, Default = 70, Decimals = 0,
+	Callback = function(value)
+		workspace.CurrentCamera.FieldOfView = value
+	end,
+})
+
+-- [13] Time of Day (Slider)
+table.insert(Elements, {
+	Type = "Slider", Name = "Time of Day", Tab = "Visual",
+	Desc = "0 = midnight, 12 = noon",
+	Min = 0, Max = 24, Default = 14, Decimals = 1,
+	Callback = function(value)
+		game:GetService("Lighting").ClockTime = value
+	end,
+})
+
+-- [14] Max Zoom (Slider)
+table.insert(Elements, {
+	Type = "Slider", Name = "Max Zoom", Tab = "Visual",
+	Desc = "How far the camera can zoom out",
+	Min = 10, Max = 1000, Default = 128, Decimals = 0,
+	Callback = function(value)
+		LocalPlayer.CameraMaxZoomDistance = value
+	end,
+})
+
+-- [15] Anti-AFK (Toggle)
+table.insert(Elements, {
+	Type = "Toggle", Name = "Anti-AFK", Tab = "Utility",
+	Desc = "Stops the 20 minute idle kick",
+	Default = false, Interval = 0.1,
+	On = function()
+		local VirtualUser = game:GetService("VirtualUser")
+		Store.afk = LocalPlayer.Idled:Connect(function()
+		    VirtualUser:CaptureController()
+		    VirtualUser:ClickButton2(Vector2.new())
+		end)
+	end,
+	Off = function()
+		if Store.afk then
+		    Store.afk:Disconnect()
+		    Store.afk = nil
+		end
+	end,
+})
+
+-- [16] Click Teleport (Toggle)
+table.insert(Elements, {
+	Type = "Toggle", Name = "Click Teleport", Tab = "Utility",
+	Desc = "Hold Ctrl and click to teleport",
+	Default = false, Interval = 0.1,
+	On = function()
+		local mouse = LocalPlayer:GetMouse()
+		Store.clickTp = mouse.Button1Down:Connect(function()
+		    if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then
+		        local root = getRoot()
+		        if root and mouse.Hit then
+		            root.CFrame = CFrame.new(mouse.Hit.Position + Vector3.new(0, 3, 0))
+		        end
+		    end
+		end)
+	end,
+	Off = function()
+		if Store.clickTp then
+		    Store.clickTp:Disconnect()
+		    Store.clickTp = nil
+		end
+	end,
+})
+
+-- [17] Teleport to Player (Textbox)
+table.insert(Elements, {
+	Type = "Textbox", Name = "Teleport to Player", Tab = "Utility",
+	Desc = "Type part of a name, press Enter",
+	Placeholder = "player name",
+	Callback = function(text)
+		local query = string.lower(text)
+		for _, plr in ipairs(Players:GetPlayers()) do
+		    if plr ~= LocalPlayer and (string.find(string.lower(plr.Name), query, 1, true) or string.find(string.lower(plr.DisplayName), query, 1, true)) then
+		        local target = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		        local root = getRoot()
+		        if target and root then
+		            root.CFrame = target.CFrame * CFrame.new(0, 0, 3)
+		            Hub:Notify("Teleport", plr.DisplayName, 2)
+		        end
+		        return
+		    end
+		end
+		Hub:Notify("Teleport", "Player not found", 2)
+	end,
+})
+
+-- [18] Copy Position (Button)
+table.insert(Elements, {
+	Type = "Button", Name = "Copy Position", Tab = "Utility",
+	Desc = "Copies your position",
+	Callback = function()
+		local root = getRoot()
+		if root then
+		    local p = root.Position
+		    local s = string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)
+		    if setclipboard then setclipboard(s) end
+		    Hub:Notify("Position", s, 3)
+		end
+	end,
+})
+
+-- [19] Rejoin Server (Button)
+table.insert(Elements, {
+	Type = "Button", Name = "Rejoin Server", Tab = "Utility",
+	Desc = "Reconnects to this game",
+	Callback = function()
+		game:GetService("TeleportService"):Teleport(game.PlaceId, LocalPlayer)
+	end,
+})
+
+-- [20] Reset Character (Button)
+table.insert(Elements, {
+	Type = "Button", Name = "Reset Character", Tab = "Utility",
+	Desc = "Respawn instantly",
+	Callback = function()
+		local hum = getHum()
+		if hum then
+		    hum.Health = 0
+		end
+	end,
+})
+
+-- [21] FPS Boost (Button)
+table.insert(Elements, {
+	Type = "Button", Name = "FPS Boost", Tab = "Utility",
+	Desc = "Turns off shadows and particles",
+	Callback = function()
+		game:GetService("Lighting").GlobalShadows = false
+		for _, v in ipairs(workspace:GetDescendants()) do
+		    if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then
+		        v.Enabled = false
+		    end
+		end
+		Hub:Notify("FPS Boost", "Shadows and particles off", 3)
+	end,
+})
+
+-- [22] Unlock FPS (Button)
+table.insert(Elements, {
+	Type = "Button", Name = "Unlock FPS", Tab = "Utility",
+	Desc = "Removes the 60 FPS cap",
+	Callback = function()
+		if setfpscap then
+		    setfpscap(999)
+		    Hub:Notify("FPS", "FPS cap removed", 3)
+		else
+		    Hub:Notify("FPS", "Not supported here", 3)
+		end
+	end,
+})
+
+-- [23] Server Info (Button)
+table.insert(Elements, {
+	Type = "Button", Name = "Server Info", Tab = "Utility",
+	Desc = "Players and place ID",
+	Callback = function()
+		Hub:Notify("Server", #Players:GetPlayers() .. " players  •  Place " .. game.PlaceId, 4)
+	end,
+})
+
+-- [24] Spin (Toggle)
+table.insert(Elements, {
+	Type = "Toggle", Name = "Spin", Tab = "Fun",
+	Desc = "Your character spins",
+	Default = false, Interval = 0.03,
+	Loop = function()
+		local root = getRoot()
+		if root then
+		    root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(25), 0)
+		end
+	end,
+})
+
+-- [25] Fly Key (Keybind)
+table.insert(Elements, {
+	Type = "Keybind", Name = "Fly Key", Tab = "Movement",
+	Desc = "Press to turn Fly on / off (add Fly first)",
+	Key = "F",
+	Callback = function()
+		Hub:Set("Fly", not Flags["Fly"])
+	end,
+})
+
+-- [26] Made with Wyvern Studio (Label)
+table.insert(Elements, {
+	Type = "Label", Name = "Made with Wyvern Studio", Tab = "Fun",
+})
+
+Hub:Build(Elements, { "Movement", "Visual", "Utility", "Fun" })
 return Hub
