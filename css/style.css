@@ -1,0 +1,52 @@
+/* FOTON — laser tag. Dark tactical look: graphite ground, off-white text, one hot accent. */
+:root{
+  --bg:#0f1114; --bg2:#181b20; --bg3:#23272e; --line:#2f343c;
+  --ink:#f2f1ec; --dim:#9aa0a8; --acc:#ff5a1f; --acc2:#ffb199;
+  --red:#ff4545; --blue:#3d8bff; --ok:#46d68c; --warn:#ffc14d;
+  --r:14px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none}
+body{font:16px/1.5 Inter,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+h1,h2,h3,b.big,.code-box b,.disp{font-family:Rajdhani,Inter,sans-serif;letter-spacing:.02em}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--acc2)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.screen{position:fixed;inset:0;display:none;flex-direction:column;overflow-y:auto;padding:calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b))}
+.screen.on{display:flex}
+.screen.cam{padding:0;overflow:hidden;background:#000}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:#fff;font-weight:600;text-decoration:none;cursor:pointer}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4}
+.btn.big{min-height:58px;font-size:19px;font-family:Rajdhani,Inter,sans-serif;font-weight:700;letter-spacing:.04em;text-transform:none}
+.btn.ghost{background:var(--bg3);color:var(--ink)}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px}
+.btn:focus-visible,input:focus-visible,.seg button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+input{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);padding:0 14px;font-size:16px;-webkit-user-select:text;user-select:text}
+.seg{display:flex;background:var(--bg3);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;font-size:14px;font-weight:600;color:var(--dim)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.swatch{display:inline-block;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:repeating-conic-gradient(#333 0 25%,#222 0 50%) 0/10px 10px;flex:none}
+.swatch.big{width:46px;height:46px}
+.fine{color:var(--dim);font-size:13px;text-align:center;margin:10px 0 0}
+.warn{color:var(--warn);font-size:14px;margin:6px 0}
+.warn:empty{display:none}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.panel{background:var(--bg2);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px}
+.lbl{font-size:13px;color:var(--dim);margin:0 0 -6px}
+.scroll{overflow-x:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+
+#toast{position:fixed;left:50%;top:calc(14px + var(--safe-t));transform:translate(-50%,-150%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:50;transition:transform .25s;max-width:90vw;text-align:center}
+#toast.on{transform:translate(-50%,0)}
+#modal{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:40;padding:16px}
+#modal.on{display:flex}
+#modal .card{background:var(--bg2);border-radius:18px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;padding-bottom:calc(20px + var(--safe-b))}
+#modal h3{margin:0 0 8px;font-size:24px}
+#modal ol,#modal ul{padding-left:20px}#modal li{margin:6px 0}
+#loading{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:45;padding:24px;text-align:center}
+#loading.on{display:flex}
+#loading .bar{width:min(320px,80vw)}
+.bar{height:6px;border-radius:3px;background:var(--bg3);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}

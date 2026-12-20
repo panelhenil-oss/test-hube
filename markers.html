@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FOTON — znakovi za štampu</title>
+<link rel="icon" href="img/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Rajdhani:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#ff5a1f}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Inter,system-ui,sans-serif;background:#eceae4;color:#111}
+.top{max-width:760px;margin:0 auto;padding:20px 16px}
+h1{font-family:Rajdhani,Inter,sans-serif;font-size:44px;line-height:1;margin:0 0 8px}
+h1 span{color:var(--acc)}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.pick label{display:flex;align-items:center;gap:6px;background:#fff;border-radius:10px;padding:8px 12px;font-weight:600;min-height:44px}
+.pick input{width:20px;height:20px;accent-color:var(--acc)}
+button{font:inherit;font-weight:600;min-height:50px;padding:0 22px;border:0;border-radius:12px;background:var(--acc);color:#fff;cursor:pointer}
+ol{padding-left:20px}
+.sheets{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding:0 16px 40px}
+.sheet{background:#fff;width:min(100%,420px);aspect-ratio:210/297;padding:6% 8%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-shadow:0 2px 10px #0002}
+.sheet svg{width:100%;height:auto;display:block}
+.sheet .n{font-family:Rajdhani,Inter,sans-serif;font-size:56px;font-weight:700;line-height:1}
+.sheet small{color:#555;text-align:center}
+@media print{
+  @page{size:A4 portrait;margin:0}
+  body{background:#fff}.top{display:none}
+  .sheets{display:block;padding:0}
+  .sheet{width:210mm;height:297mm;aspect-ratio:auto;box-shadow:none;padding:18mm 20mm;page-break-after:always;break-after:page}
+  .sheet svg{width:170mm;height:170mm}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>FOT<span>O</span>N · znakovi</h1>
+  <p>Znak sa brojem je najtačniji način da igra zna koga si pogodio. U sobi pored tvog imena piše tvoj broj.</p>
+  <ol>
+    <li>Označi brojeve igrača i klikni <b>Štampaj</b>. Svaki broj štampaj <b>dva puta</b>, za prsa i za leđa.</li>
+    <li>Štampaj na A4 bez smanjivanja („Stvarna veličina” / 100 %). Bijeli rub oko crnog kvadrata ne sijeci.</li>
+    <li>Zalijepi ili zakači papir ravno na majicu. Ne savijaj ga i ne prekrivaj rukama.</li>
+  </ol>
+  <div class="pick" id="pick"></div>
+  <button id="print">Štampaj</button>
+</div>
+<div class="sheets" id="sheets"></div>
+<script src="vendor/aruco/cv.js"></script>
+<script src="vendor/aruco/aruco.js"></script>
+<script src="vendor/aruco/foton8.js"></script>
+<script>
+{
+  const dict = new AR.Dictionary('FOTON8'), N = 8;
+  const pick = document.getElementById('pick'), sheets = document.getElementById('sheets');
+  pick.innerHTML = Array.from({ length: N }, (_, i) => `<label><input type="checkbox" value="${i + 1}" checked> #${i + 1}</label>`).join('');
+  function draw() {
+    const on = [...pick.querySelectorAll('input:checked')].map(i => +i.value);
+    sheets.innerHTML = on.map(n => `<div class="sheet"><span class="n">FOTON #${n}</span>${dict.generateSVG(n - 1).replace('<svg ', '<svg shape-rendering="crispEdges" ')}<small>Igrač broj ${n} · nosi na prsima i na leđima · ne savijati</small></div>`).join('');
+  }
+  pick.addEventListener('change', draw); draw();
+  document.getElementById('print').onclick = () => window.print();
+}
+</script>
+</body>
+</html>

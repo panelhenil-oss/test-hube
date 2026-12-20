@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0f1114">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>FOTON — laser tag</title>
+<meta name="description" content="FOTON je laser tag u stvarnom svijetu: telefon je oružje, kamera prepoznaje igrače po boji majice ili papirnom znaku.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+
+<!-- HOME -->
+<style>
+#s-home{justify-content:space-between;gap:14px;background:radial-gradient(120% 70% at 70% 0%,#2a1a12 0%,var(--bg) 60%)}
+.hero{position:relative;flex:1 1 auto;min-height:250px;display:flex;flex-direction:column;justify-content:flex-end}
+#home-canvas{position:absolute;inset:0;width:100%;height:100%}
+.brand{position:relative;pointer-events:none}
+.brand h1{margin:0;font-size:clamp(56px,16vw,92px);line-height:.9;font-weight:700}
+.brand h1 span{color:var(--acc)}
+.brand p{margin:6px 0 0;color:var(--dim);max-width:32ch}
+#s-home .panel{max-width:560px;width:100%;align-self:center}
+.me-row{display:flex;align-items:center;gap:10px}
+.me-row span:nth-child(2){flex:1;font-size:14px;color:var(--dim)}
+.join{display:flex;gap:10px}
+.join input{width:120px;text-align:center;font-family:Rajdhani,Inter,sans-serif;font-size:24px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+.join .btn{flex:1}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.row3 .btn{font-size:13px;padding:0 6px;text-align:center;line-height:1.2}
+</style>
+<section id="s-home" class="screen on">
+  <div class="hero">
+    <canvas id="home-canvas"></canvas>
+    <div class="brand"><h1>FOT<span>O</span>N</h1><p>Laser tag u stvarnom svijetu. Telefon je tvoje oružje, dvorište je arena.</p></div>
+  </div>
+  <div class="panel">
+    <input id="in-name" maxlength="14" placeholder="Tvoje ime" autocomplete="off" aria-label="Tvoje ime">
+    <div class="me-row"><span id="me-swatch" class="swatch"></span><span id="me-color-txt">Majica još nije skenirana</span><button id="b-scan" class="btn ghost sm">Skeniraj majicu</button></div>
+    <button id="b-create" class="btn big">Napravi sobu</button>
+    <div class="join"><input id="in-code" maxlength="4" placeholder="KOD" autocapitalize="characters" autocomplete="off" aria-label="Kod sobe"><button id="b-join" class="btn ghost">Uđi u sobu</button></div>
+    <div class="row3"><button id="b-train" class="btn ghost">Trening</button><a class="btn ghost" href="markers.html" target="_blank" rel="noopener">Znakovi za štampu</a><button id="b-help" class="btn ghost">Kako se igra</button></div>
+  </div>
+  <p class="fine">Igrajte samo s ljudima koji znaju da igrate, na sigurnom mjestu bez prolaznika, stepenica i saobraćaja. · <a href="#" id="b-credits">Zasluge za 3D modele</a></p>
+</section>
+
+<!-- SCAN -->
+<style>
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%}
+.cam canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#scan-video.mirror{transform:scaleX(-1)}
+.scan-ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(12px + var(--safe-t)) 12px calc(14px + var(--safe-b))}
+.scan-ui .top{display:flex;gap:10px;align-items:center}
+.scan-ui .top .seg{flex:1;background:#0009}
+.scan-ui .box{background:#000a;border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px;backdrop-filter:blur(6px)}
+.scan-ui .box p{margin:0}
+.scan-ui .res{display:flex;align-items:center;gap:12px}
+.scan-ui .res span:nth-child(2){flex:1;font-weight:600}
+</style>
+<section id="s-scan" class="screen cam">
+  <video id="scan-video" playsinline muted autoplay></video>
+  <canvas id="scan-overlay"></canvas>
+  <div class="scan-ui">
+    <div class="top"><button class="btn ghost sm" id="scan-back">Nazad</button>
+      <div class="seg" id="scan-cam"><button data-cam="user" class="on">Selfi</button><button data-cam="environment">Prijatelj slika</button></div></div>
+    <div class="box">
+      <p id="scan-msg">Stani tako da se vide ramena i stomak. Svjetlo neka bude ispred tebe.</p>
+      <div class="bar"><i id="scan-prog"></i></div>
+      <div class="res"><span id="scan-swatch" class="swatch big"></span><span id="scan-name">—</span><button id="scan-ok" class="btn" disabled>Sačuvaj</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- LOBBY -->
+<style>
+#s-lobby{gap:12px;max-width:640px;margin:0 auto}
+#s-lobby header{display:flex;align-items:center;gap:10px}
+.code-box{flex:1;text-align:center}
+.code-box small{display:block;color:var(--dim);font-size:12px}
+.code-box b{font-size:44px;line-height:1;letter-spacing:.18em;color:var(--acc)}
+#players{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+#players li{display:flex;align-items:center;gap:10px;background:var(--bg2);border-radius:12px;padding:10px 12px;border-left:4px solid transparent}
+#players li.t0{border-left-color:var(--red)}#players li.t1{border-left-color:var(--blue)}
+#players li .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#players li .nm small{display:block;font-weight:400;color:var(--dim);font-size:12px}
+#players li.off{opacity:.45}
+.chip{min-height:36px;min-width:44px;border-radius:9px;border:0;background:var(--bg3);font-size:13px;font-weight:600;padding:0 10px}
+.chip.t0{background:#ff45452e;color:#ff8b8b}.chip.t1{background:#3d8bff2e;color:#8fbaff}
+#host-settings .lbl{margin-top:2px}
+#guest-wait{text-align:center;color:var(--dim);padding:10px}
+.tol{display:flex;align-items:center;gap:10px}.tol input{flex:1;min-height:auto;padding:0;accent-color:var(--acc)}
+</style>
+<section id="s-lobby" class="screen">
+  <header><button class="btn ghost sm" id="b-leave">Izađi</button>
+    <div class="code-box"><small>Kod sobe</small><b id="lobby-code">----</b></div>
+    <button class="btn ghost sm" id="b-share">Pošalji link</button></header>
+  <ul id="players"></ul>
+  <p id="lobby-warn" class="warn"></p>
+  <div id="host-settings" class="panel">
+    <p class="lbl">Način igre</p>
+    <div class="seg" data-set="mode"><button data-v="ffa">Svi protiv svih</button><button data-v="teams">Timovi</button></div>
+    <p class="lbl">Prepoznavanje igrača</p>
+    <div class="seg" data-set="recog"><button data-v="color">Boja majice</button><button data-v="marker">Znakovi</button><button data-v="both">Oboje</button></div>
+    <p class="lbl">Trajanje</p>
+    <div class="seg" data-set="dur"><button data-v="180">3 min</button><button data-v="300">5 min</button><button data-v="600">10 min</button></div>
+    <p class="lbl">Pobjeda na broj eliminacija</p>
+    <div class="seg" data-set="limit"><button data-v="10">10</button><button data-v="20">20</button><button data-v="40">40</button><button data-v="0">Bez</button></div>
+    <p class="lbl">Tolerancija boje (više = lakše pogađanje, ali više grešaka)</p>
+    <div class="tol"><input type="range" id="set-tol" min="12" max="44" step="2" aria-label="Tolerancija boje"><b id="tol-v">24</b></div>
+  </div>
+  <div id="guest-wait">Čeka se da host pokrene meč…</div>
+  <div class="row"><button id="b-myweapon" class="btn ghost">Oružje: <span id="lobby-weapon">—</span></button><button id="b-rescan" class="btn ghost">Skeniraj majicu</button></div>
+  <button id="b-start" class="btn big">Pokreni meč</button>
+</section>
+
+<!-- ARSENAL -->
+<style>
+#s-arsenal{gap:12px;padding-left:0;padding-right:0}
+#s-arsenal header{display:flex;align-items:center;gap:12px;padding:0 16px}
+#s-arsenal header h2{margin:0;font-size:28px;flex:1}
+.showcase{position:relative;height:min(40vh,320px);background:radial-gradient(60% 70% at 50% 55%,#2b2f37 0%,var(--bg) 75%)}
+#show-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.ars-name{position:absolute;left:16px;bottom:10px}
+.ars-name b{display:block;font-family:Rajdhani,Inter,sans-serif;font-size:34px;line-height:1}
+.ars-name small{color:var(--acc2)}
+#ars-stats{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:0 16px;font-size:14px}
+#ars-stats .bar{height:8px}
+#ars-stats span:last-child{color:var(--dim)}
+#ars-list{display:flex;gap:10px;padding:4px 16px 8px;scroll-snap-type:x mandatory}
+#ars-list button{flex:none;width:132px;min-height:64px;border-radius:12px;border:2px solid transparent;background:var(--bg2);text-align:left;padding:10px;scroll-snap-align:start}
+#ars-list button.on{border-color:var(--acc)}
+#ars-list b{display:block;font-family:Rajdhani,Inter,sans-serif;font-size:18px;line-height:1.1}
+#ars-list small{color:var(--dim);font-size:12px}
+#s-arsenal .btn.big{margin:0 16px}
+#ars-note{padding:0 16px;margin:0;color:var(--dim);font-size:13px}
+</style>
+<section id="s-arsenal" class="screen">
+  <header><h2>Oružje</h2><button class="btn ghost sm" id="ars-back">Zatvori</button></header>
+  <div class="showcase"><canvas id="show-canvas"></canvas><div class="ars-name"><b id="ars-title">—</b><small id="ars-type"></small></div></div>
+  <div id="ars-stats"></div>
+  <div id="ars-list" class="scroll"></div>
+  <p id="ars-note"></p>
+  <button id="ars-pick" class="btn big">Uzmi ovo oružje</button>
+</section>
+
+<!-- GAME -->
+<style>
+#s-game{touch-action:none}
+#vm{z-index:2}#skel{z-index:3}
+#scope{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .12s;
+  background:radial-gradient(circle at 50% 50%,transparent 0 33vmin,#000 33.4vmin)}
+#scope::before,#scope::after{content:"";position:absolute;background:#000c;left:50%;top:50%}
+#scope::before{width:66vmin;height:1.5px;transform:translate(-50%,-50%)}
+#scope::after{width:1.5px;height:66vmin;transform:translate(-50%,-50%)}
+#scope.on{opacity:1}
+#dmg{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;background:radial-gradient(circle,transparent 45%,#ff1a1ab0 100%);transition:opacity .35s}
+#hud{position:absolute;inset:0;z-index:6;padding:calc(10px + var(--safe-t)) 12px calc(12px + var(--safe-b));pointer-events:none}
+#hud .top{display:flex;align-items:flex-start;gap:10px}
+#hud-score{flex:1;display:flex;gap:6px;flex-wrap:wrap}
+#hud-score span{background:#000a;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:600}
+#hud-score span.me{outline:1.5px solid var(--acc)}
+#hud-timer{font-family:Rajdhani,Inter,sans-serif;font-size:28px;font-weight:700;background:#000a;border-radius:10px;padding:0 10px;line-height:40px}
+#b-menu{pointer-events:auto;background:#000a}
+#feed{position:absolute;right:12px;top:calc(60px + var(--safe-t));display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#feed div{background:#000b;border-radius:8px;padding:3px 9px;font-size:13px;animation:fade 5s forwards}
+#feed b.k{color:var(--acc2)}
+@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
+#xhair{position:absolute;left:50%;top:50%;width:0;height:0}
+#xhair i{position:absolute;background:#fff;box-shadow:0 0 3px #000;transition:transform .08s,background .1s}
+#xhair i:nth-child(1){width:2px;height:12px;left:-1px;top:-22px}
+#xhair i:nth-child(2){width:2px;height:12px;left:-1px;top:10px}
+#xhair i:nth-child(3){width:12px;height:2px;left:-22px;top:-1px}
+#xhair i:nth-child(4){width:12px;height:2px;left:10px;top:-1px}
+#xhair.enemy i{background:var(--red)}#xhair.mate i{background:var(--blue)}#xhair.unk i{background:#bbb}
+#xhair.kick i:nth-child(1){transform:translateY(-6px)}#xhair.kick i:nth-child(2){transform:translateY(6px)}
+#xhair.kick i:nth-child(3){transform:translateX(-6px)}#xhair.kick i:nth-child(4){transform:translateX(6px)}
+#xh-dot{position:absolute;width:4px;height:4px;left:-2px;top:-2px;border-radius:50%;background:#fff;box-shadow:0 0 3px #000}
+#xh-label{position:absolute;left:24px;top:14px;white-space:nowrap;font-weight:700;font-size:14px;text-shadow:0 1px 3px #000}
+#hitmark{position:absolute;left:-14px;top:-14px;width:28px;height:28px;opacity:0;transition:opacity .25s}
+#hitmark.on{opacity:1;transition:none}
+#hitmark::before,#hitmark::after{content:"";position:absolute;left:13px;top:-2px;width:2.5px;height:32px;background:#fff;transform:rotate(45deg)}
+#hitmark::after{transform:rotate(-45deg)}
+#hitmark.kill::before,#hitmark.kill::after{background:var(--red)}
+#dmgnum{position:absolute;left:50%;top:42%;transform:translateX(-50%);font-family:Rajdhani,Inter,sans-serif;font-weight:700;font-size:26px;opacity:0;text-shadow:0 2px 4px #000}
+#dmgnum.on{animation:rise .7s forwards}
+@keyframes rise{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-40px)}}
+.bottom{position:absolute;left:12px;right:12px;bottom:calc(12px + var(--safe-b));display:flex;align-items:flex-end;gap:12px}
+.hp{background:#000a;border-radius:12px;padding:8px 12px;width:min(46vw,220px)}
+.hp div.bar{height:10px;margin-top:4px}.hp i{background:var(--ok)!important}
+.hp b{font-family:Rajdhani,Inter,sans-serif;font-size:26px;line-height:1}
+.ammo{background:#000a;border-radius:12px;padding:6px 12px;text-align:center}
+.ammo b{display:block;font-family:Rajdhani,Inter,sans-serif;font-size:30px;line-height:1}
+.ammo small{color:var(--dim);font-size:12px}
+.ctl-l,.ctl-r{position:absolute;bottom:calc(90px + var(--safe-b));display:flex;flex-direction:column;gap:10px;align-items:center;pointer-events:auto}
+.ctl-l{left:14px}.ctl-r{right:14px}
+.fire{width:92px;height:92px;border-radius:50%;border:3px solid #fff;background:#ff5a1fcc;box-shadow:0 0 0 6px #0005;pointer-events:auto;touch-action:none}
+.fire.small{width:74px;height:74px}
+.fire:active,.fire.down{background:#ff5a1f;transform:scale(.94)}
+.ctl{width:54px;height:54px;border-radius:50%;border:0;background:#000a;display:grid;place-items:center;pointer-events:auto}
+.ctl svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ctl.on{background:var(--acc)}
+#reload-ring{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;display:none}
+#reload-ring.on{display:block}
+#center-msg{position:absolute;left:0;right:0;top:28%;text-align:center;font-family:Rajdhani,Inter,sans-serif;font-weight:700;font-size:clamp(34px,10vw,64px);text-shadow:0 3px 10px #000;pointer-events:none}
+#dead{position:absolute;inset:0;z-index:7;background:#300c;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
+#dead.on{display:flex}
+#dead h2{margin:0;font-size:52px;line-height:1}
+#dead p{margin:0;color:#ffd1c4}
+#dead .cnt{font-family:Rajdhani,Inter,sans-serif;font-size:72px;font-weight:700;line-height:1}
+#dead .btn{pointer-events:auto}
+#prot{position:absolute;left:50%;top:calc(64px + var(--safe-t));transform:translateX(-50%);background:#3d8bffcc;border-radius:10px;padding:3px 12px;font-weight:600;font-size:14px;display:none}
+#prot.on{display:block}
+</style>
+<section id="s-game" class="screen cam">
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="vm"></canvas>
+  <canvas id="skel"></canvas>
+  <div id="scope"></div>
+  <div id="dmg"></div>
+  <div id="hud">
+    <div class="top"><div id="hud-score"></div><div id="hud-timer">--:--</div><button id="b-menu" class="btn ghost sm" aria-label="Meni">Meni</button></div>
+    <div id="prot">Zaštita nakon povratka</div>
+    <div id="feed"></div>
+    <div id="xhair"><i></i><i></i><i></i><i></i><span id="xh-dot"></span><span id="xh-label"></span><b id="hitmark"></b></div>
+    <div id="dmgnum"></div>
+    <svg id="reload-ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="#0007" stroke-width="5"/><circle id="reload-arc" cx="32" cy="32" r="28" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="176" stroke-dashoffset="176" transform="rotate(-90 32 32)"/></svg>
+    <div id="center-msg"></div>
+    <div class="bottom"><div class="hp"><b id="hp-num">100</b> <small>HP</small><div class="bar"><i id="hp-fill" style="width:100%"></i></div></div><div style="flex:1"></div><div class="ammo"><b id="ammo-mag">0</b><small id="ammo-wpn">—</small></div></div>
+    <div class="ctl-l">
+      <button class="ctl" id="b-switch" aria-label="Promijeni oružje"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></button>
+      <button class="fire small" id="b-fire2" aria-label="Pucaj"></button>
+    </div>
+    <div class="ctl-r">
+      <button class="ctl" id="b-ads" aria-label="Nišani"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
+      <button class="ctl" id="b-reload" aria-label="Napuni"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
+      <button class="fire" id="b-fire" aria-label="Pucaj"></button>
+    </div>
+  </div>
+  <div id="dead"><p>ELIMINISAN</p><h2 id="dead-by">—</h2><p id="dead-how"></p><div class="cnt" id="dead-cnt">5</div><button id="b-dead-wpn" class="btn ghost">Promijeni oružje</button></div>
+</section>
+
+<!-- END -->
+<style>
+#s-end{gap:14px;max-width:640px;margin:0 auto;align-items:stretch}
+#s-end h2{margin:0;font-size:40px;text-align:center}
+#podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;min-height:220px}
+#podium div{background:var(--bg2);border-radius:12px 12px 0 0;text-align:center;padding:10px 6px;display:flex;flex-direction:column;justify-content:flex-end}
+#podium div b{font-family:Rajdhani,Inter,sans-serif;font-size:22px;line-height:1.1;overflow:hidden;text-overflow:ellipsis}
+#podium div small{color:var(--dim)}
+#podium div em{font-style:normal;font-family:Rajdhani,Inter,sans-serif;font-size:40px;font-weight:700;color:var(--acc)}
+#end-table{width:100%;border-collapse:collapse;font-size:15px}
+#end-table td,#end-table th{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
+#end-table td:first-child,#end-table th:first-child{text-align:left}
+#end-table th{color:var(--dim);font-weight:600;font-size:13px}
+</style>
+<section id="s-end" class="screen">
+  <h2 id="end-title">Kraj meča</h2>
+  <div id="podium"></div>
+  <table id="end-table"></table>
+  <div class="row"><button id="b-again" class="btn big">Nazad u sobu</button><button id="b-home" class="btn ghost big">Početna</button></div>
+</section>
+
+<div id="toast"></div>
+<div id="modal"><div class="card" id="modal-card"></div></div>
+<div id="loading"><b class="disp" style="font-size:28px" id="load-title">Učitavam…</b><div class="bar"><i id="load-bar"></i></div><small id="load-msg" style="color:var(--dim)"></small></div>
+
+<script src="vendor/peerjs/peerjs.min.js"></script>
+<script src="vendor/aruco/cv.js"></script>
+<script src="vendor/aruco/aruco.js"></script>
+<script src="vendor/aruco/foton8.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
